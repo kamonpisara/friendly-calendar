@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SyncSpace — ปฏิทินร่วมและจัดการตารางเวลา</title>
+  
+  <!-- Google Fonts: Prompt -->
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FullCalendar -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body { font-family: 'Prompt', sans-serif; }
+    
+    /* Animated Gradient Background for Auth */
+    .auth-bg {
+      background: linear-gradient(-45deg, #4f46e5, #7c3aed, #2563eb, #06b6d4);
+      background-size: 400% 400%;
+      animation: gradientBG 12s ease infinite;
+    }
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Floating Shapes */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.6;
+      animation: float 8s infinite ease-in-out;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-25px) scale(1.05); }
+    }
+
+    /* Glassmorphism Card */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    /* Dropdown Animation */
+    .dropdown-menu {
+      transform-origin: top right;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dropdown-hidden {
+      opacity: 0;
+      transform: scale(0.95) translateY(-10px);
+      pointer-events: none;
+    }
+    .dropdown-visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    /* FullCalendar Custom Styling */
+    .fc-toolbar-title { font-size: 1.25rem !important; font-weight: 600 !important; color: #1e293b; }
+    .fc-button-primary { background-color: #4f46e5 !important; border-color: #4f46e5 !important; border-radius: 0.5rem !important; }
+    .fc-button-primary:hover { background-color: #4338ca !important; }
+    .fc-event { border-radius: 6px !important; padding: 2px 6px !important; font-size: 0.85rem !important; border: none !important; cursor: pointer; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- ========================================== -->
+  <!-- 1. AUTHENTICATION SECTION (LOGIN/REGISTER) -->
+  <!-- ========================================== -->
+  <div id="auth-section" class="min-h-screen auth-bg relative overflow-hidden flex items-center justify-center p-4">
+    <!-- Decorative Blobs -->
+    <div class="blob w-72 h-72 bg-pink-400 top-10 left-10"></div>
+    <div class="blob w-96 h-96 bg-cyan-300 bottom-10 right-10" style="animation-delay: 2s;"></div>
+
+    <div class="glass-card w-full max-w-md rounded-3xl shadow-2xl p-8 relative z-10 transition-all duration-300">
+      <!-- Logo & Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-500/40 mb-4">
+          <i data-lucide="calendar-heart" class="w-8 h-8"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-800">SyncSpace Calendar</h1>
+        <p class="text-slate-500 text-sm mt-1">จัดการตารางส่วนตัวและนัดหมายกลุ่มในที่เดียว</p>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="grid grid-cols-2 bg-slate-200/70 p-1 rounded-xl mb-6">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 text-sm font-medium rounded-lg bg-white text-indigo-600 shadow-sm transition-all">เข้าสู่ระบบ</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-800 transition-all">ลงทะเบียนใหม่</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">อีเมล</label>
+          <div class="relative">
+            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="email" id="login-email" required placeholder="name@example.com" class="w-full pl-10 pr-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">รหัสผ่าน</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-10 py-2.5 bg-white/80 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+            <button type="button" onclick="togglePassword('login-password')" class="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl shadow-lg shadow-indigo-500/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+          <span>เข้าสู่ระบบ</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อผู้ใช้งาน (แสดงในกลุ่ม)</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="text" id="reg-username" required placeholder="เช่น นนท์, แพรว" class="w-full pl-10 pr-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">อีเมล</label>
+          <div class="relative">
+            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="email" id="reg-email" required placeholder="name@example.com" class="w-full pl-10 pr-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ตั้งรหัสผ่าน</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="password" id="reg-password" required placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full pl-10 pr-10 py-2.5 bg-white/80 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+            <button type="button" onclick="togglePassword('reg-password')" class="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-medium rounded-xl shadow-lg shadow-purple-500/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+          <span>สร้างบัญชีและเริ่มใช้งาน</span>
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 2. MAIN DASHBOARD & CALENDAR SECTION       -->
+  <!-- ========================================== -->
+  <div id="app-section" class="hidden min-h-screen flex flex-col">
+    
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 md:px-8 py-3 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+          <i data-lucide="calendar-days" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg text-slate-800 leading-tight">SyncSpace</h1>
+          <p class="text-xs text-slate-500" id="user-greeting">สวัสดี, ผู้ใช้งาน</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: ปุ่ม + Pop-up Dropdown & Notification & Logout -->
+      <div class="flex items-center gap-3">
+        
+        <!-- ปุ่มเปิดแจ้งเตือน -->
+        <button onclick="requestNotificationPermission()" title="เปิดการแจ้งเตือนกิจกรรม" class="p-2.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors relative">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span id="notif-dot" class="hidden w-2 h-2 bg-rose-500 rounded-full absolute top-2 right-2"></span>
+        </button>
+
+        <!-- ปุ่ม + สร้างกิจกรรม (Dropdown Trigger) -->
+        <div class="relative">
+          <button id="plus-btn" onclick="togglePlusDropdown()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-medium shadow-md shadow-indigo-500/20 transition-all">
+            <i data-lucide="plus" class="w-5 h-5"></i>
+            <span class="hidden sm:inline">สร้างกิจกรรม</span>
+          </button>
+
+          <!-- Dropdown Menu -->
+          <div id="plus-dropdown" class="dropdown-menu dropdown-hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50">
+            <div class="px-4 py-2 border-b border-slate-100">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">เลือกประเภทการสร้าง</p>
+            </div>
+            
+            <!-- ตัวเลือกที่ 1: สร้างกิจกรรมส่วนตัว -->
+            <button onclick="openEventModal('Personal')" class="w-full px-4 py-3 text-left hover:bg-slate-50 flex items-start gap-3 transition-colors">
+              <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="user" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-slate-800">1. สร้างกิจกรรมส่วนตัว</p>
+                <p class="text-xs text-slate-500">เห็นเฉพาะคุณในตารางเวลา</p>
+              </div>
+            </button>
+
+            <!-- ตัวเลือกที่ 2: สร้างกิจกรรมกลุ่ม (สุ่มรหัส) -->
+            <button onclick="openEventModal('Group')" class="w-full px-4 py-3 text-left hover:bg-slate-50 flex items-start gap-3 transition-colors">
+              <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="users" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-slate-800">2. สร้างกิจกรรมกลุ่ม</p>
+                <p class="text-xs text-slate-500">สุ่มรหัส 6 หลักให้เพื่อนเข้าร่วม</p>
+              </div>
+            </button>
+
+            <div class="border-t border-slate-100 my-1"></div>
+
+            <!-- ตัวเลือกเสริม: เข้าร่วมกลุ่มด้วยรหัส -->
+            <button onclick="openJoinGroupModal()" class="w-full px-4 py-2.5 text-left hover:bg-indigo-50 flex items-center gap-3 text-indigo-600 transition-colors">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+              <span class="text-sm font-medium">กรอกรหัสเข้าร่วมกลุ่ม</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ปุ่มออกจากระบบ -->
+        <button onclick="handleLogout()" title="ออกจากระบบ" class="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+      
+      <!-- Left/Main Area: Calendar (3 Columns) -->
+      <div class="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-4 text-xs font-medium">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500"></span> กิจกรรมส่วนตัว</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-purple-600"></span> กิจกรรมกลุ่ม</span>
+          </div>
+          <button onclick="loadUserData()" class="text-xs text-indigo-600 hover:underline flex items-center gap-1">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> รีเฟรชข้อมูล
+          </button>
+        </div>
+        <div id="calendar"></div>
+      </div>
+
+      <!-- Right Sidebar: To-Do List & Group Codes (1 Column) -->
+      <div class="space-y-6">
+        
+        <!-- To-Do List Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="check-square" class="w-5 h-5 text-indigo-600"></i>
+              To-Do List ของฉัน
+            </h2>
+          </div>
+
+          <form onsubmit="handleAddTodo(event)" class="flex gap-2 mb-4">
+            <input type="text" id="todo-input" required placeholder="เพิ่มสิ่งที่ต้องทำ..." class="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <button type="submit" class="bg-indigo-600 text-white px-3 py-2 rounded-xl hover:bg-indigo-700 transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </form>
+
+          <ul id="todo-list" class="space-y-2 max-h-64 overflow-y-auto">
+            <!-- To-do items injected here -->
+          </ul>
+        </div>
+
+        <!-- Joined Groups Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="font-bold text-slate-800 flex items-center gap-2 mb-3">
+            <i data-lucide="hash" class="w-5 h-5 text-purple-600"></i>
+            รหัสกลุ่มที่เข้าร่วม
+          </h2>
+          <p class="text-xs text-slate-500 mb-3">คลิกที่รหัสเพื่อคัดลอกส่งให้เพื่อน</p>
+          <div id="joined-groups-list" class="flex flex-wrap gap-2">
+            <!-- Group badges injected here -->
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 3. MODAL: CREATE EVENT (PERSONAL / GROUP)  -->
+  <!-- ========================================== -->
+  <div id="event-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-800">สร้างกิจกรรมใหม่</h3>
+        <button onclick="closeEventModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveEvent(event)" class="space-y-4">
+        <input type="hidden" id="event-type">
+
+        <!-- กล่องแสดงรหัสกลุ่มแบบสุ่ม (แสดงเฉพาะตอนเลือกสร้างกิจกรรมกลุ่ม) -->
+        <div id="group-code-box" class="hidden bg-purple-50 border border-purple-200 rounded-2xl p-4 text-center">
+          <p class="text-xs text-purple-700 font-medium mb-1">รหัสเข้ากลุ่มของคุณ (สุ่มอัตโนมัติ)</p>
+          <div class="flex items-center justify-center gap-2">
+            <span id="generated-code" class="text-2xl font-bold tracking-widest text-purple-900">------</span>
+            <button type="button" onclick="copyGeneratedCode()" class="p-1.5 bg-purple-200/70 hover:bg-purple-200 text-purple-800 rounded-lg" title="คัดลอกรหัส">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="regenerateCode()" class="p-1.5 bg-purple-200/70 hover:bg-purple-200 text-purple-800 rounded-lg" title="สุ่มรหัสใหม่">
+              <i data-lucide="shuffle" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="text-[11px] text-purple-500 mt-1">แชร์รหัสนี้ให้เพื่อนนำไปกรอกเพื่อซิงก์กิจกรรมเข้าปฏิทิน</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อกิจกรรม</label>
+          <input type="text" id="event-title" required placeholder="เช่น ประชุมโปรเจกต์, นัดทานข้าว" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">วันที่</label>
+            <input type="date" id="event-date" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">เวลา (ตั้งเตือนอัตโนมัติ)</label>
+            <input type="time" id="event-time" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียดเพิ่มเติม / สถานที่</label>
+          <textarea id="event-desc" rows="2" placeholder="ระบุรายละเอียด..." class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeEventModal()" class="flex-1 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-50">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 shadow-md">บันทึกกิจกรรม</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT LOGIC                           -->
+  <!-- ========================================== -->
+  <script>
+    // 🔴 นำ Web App URL ที่ได้จากการ Deploy Google Apps Script มาวางตรงนี้ 🔴
+    const SCRIPT_URL = "วาง_WEB_APP_URL_ของคุณที่นี่";
+
+    let currentUser = JSON.parse(localStorage.getItem("syncspace_user")) || null;
+    let joinedGroups = JSON.parse(localStorage.getItem("syncspace_groups")) || [];
+    let calendarInstance = null;
+    let loadedEvents = [];
+
+    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      if (currentUser) {
+        showDashboard();
+      }
+      // ปิด Dropdown เมื่อคลิกพื้นที่อื่น
+      document.addEventListener("click", (e) => {
+        const dropdown = document.getElementById("plus-dropdown");
+        const btn = document.getElementById("plus-btn");
+        if (dropdown && !dropdown.contains(e.target) && !btn.contains(e.target)) {
+          dropdown.classList.remove("dropdown-visible");
+          dropdown.classList.add("dropdown-hidden");
+        }
+      });
+      // เช็กการแจ้งเตือนทุก 30 วินาที
+      setInterval(checkEventReminders, 30000);
+    });
+
+    // --- 1. AUTHENTICATION LOGIC ---
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById("login-form");
+      const regForm = document.getElementById("register-form");
+      const tabLogin = document.getElementById("tab-login");
+      const tabReg = document.getElementById("tab-register");
+
+      if (tab === "login") {
+        loginForm.classList.remove("hidden");
+        regForm.classList.add("hidden");
+        tabLogin.className = "py-2 text-sm font-medium rounded-lg bg-white text-indigo-600 shadow-sm transition-all";
+        tabReg.className = "py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-800 transition-all";
+      } else {
+        loginForm.classList.add("hidden");
+        regForm.classList.remove("hidden");
+        tabReg.className = "py-2 text-sm font-medium rounded-lg bg-white text-indigo-600 shadow-sm transition-all";
+        tabLogin.className = "py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-800 transition-all";
+      }
+    }
+
+    function togglePassword(inputId) {
+      const input = document.getElementById(inputId);
+      input.type = input.type === "password" ? "text" : "password";
+    }
+
+    async function callAPI(payload) {
+      Swal.fire({ title: 'กำลังเชื่อมต่อ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      Swal.close();
+      return data;
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const username = document.getElementById("reg-username").value.trim();
+      const email = document.getElementById("reg-email").value.trim();
+      const password = document.getElementById("reg-password").value;
+
+      const res = await callAPI({ action: "register", username, email, password });
+      if (res.status === "success") {
+        currentUser = res.user;
+        localStorage.setItem("syncspace_user", JSON.stringify(currentUser));
+        Swal.fire({ icon: "success", title: "ยินดีต้อนรับ!", text: "สมัครสมาชิกเรียบร้อยแล้ว", timer: 1500, showConfirmButton: false });
+        showDashboard();
+      } else {
+        Swal.fire({ icon: "error", title: "เกิดข้อผิดพลาด", text: res.message });
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      const res = await callAPI({ action: "login", email, password });
+      if (res.status === "success") {
+        currentUser = res.user;
+        localStorage.setItem("syncspace_user", JSON.stringify(currentUser));
+        showDashboard();
+      } else {
+        Swal.fire({ icon: "error", title: "เข้าสู่ระบบไม่สำเร็จ", text: res.message });
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem("syncspace_user");
+      currentUser = null;
+      document.getElementById("app-section").classList.add("hidden");
+      document.getElementById("auth-section").classList.remove("hidden");
+    }
+
+    // --- 2. DASHBOARD & CALENDAR LOGIC ---
+    function showDashboard() {
+      document.getElementById("auth-section").classList.add("hidden");
+      document.getElementById("app-section").classList.remove("hidden");
+      document.getElementById("user-greeting").innerText = `สวัสดี, ${currentUser.username}`;
+      
+      initCalendar();
+      loadUserData();
+      renderJoinedGroups();
+    }
+
+    function initCalendar() {
+      const calendarEl = document.getElementById("calendar");
+      if (calendarInstance) calendarInstance.destroy();
+
+      calendarInstance = new FullCalendar.Calendar(calendarEl, {
+        initialView: "dayGridMonth",
+        locale: "th",
+        headerToolbar: {
+          left: "prev,next today",
+          center: "title",
+          right: "dayGridMonth,timeGridWeek,listWeek"
+        },
+        dateClick: function(info) {
+          openEventModal("Personal", info.dateStr);
+        },
+        eventClick: function(info) {
+          const props = info.event.extendedProps;
+          const groupBadge = props.type === "Group" 
+            ? `<div class="mt-2 p-2 bg-purple-50 text-purple-800 rounded-lg font-mono font-bold">รหัสกลุ่ม: ${props.groupCode}</div>` 
+            : "";
+          Swal.fire({
+            title: info.event.title,
+            html: `
+              <p class="text-sm text-slate-600">วันที่: ${info.event.startStr.split("T")[0]} เวลา: ${props.time} น.</p>
+              <p class="text-sm text-slate-500 mt-1">${props.description || "ไม่มีรายละเอียดเพิ่มเติม"}</p>
+              ${groupBadge}
+            `,
+            icon: "info",
+            confirmButtonColor: "#4f46e5"
+          });
+        }
+      });
+      calendarInstance.render();
+    }
+
+    async function loadUserData() {
+      const res = await callAPI({ 
+        action: "getData", 
+        email: currentUser.email, 
+        joinedGroups: joinedGroups 
+      });
+
+      if (res.status === "success") {
+        loadedEvents = res.events;
+        calendarInstance.removeAllEvents();
+
+        res.events.forEach(ev => {
+          // เก็บรหัสกลุ่มที่ตัวเองสร้างไว้ใน list ด้วย
+          if (ev.type === "Group" && ev.groupCode !== "-" && !joinedGroups.includes(String(ev.groupCode))) {
+            joinedGroups.push(String(ev.groupCode));
+            localStorage.setItem("syncspace_groups", JSON.stringify(joinedGroups));
+            renderJoinedGroups();
+          }
+
+          calendarInstance.addEvent({
+            id: ev.id,
+            title: ev.type === "Group" ? `[กลุ่ม] ${ev.title}` : ev.title,
+            start: `${ev.date}T${ev.time}`,
+            backgroundColor: ev.type === "Group" ? "#9333ea" : "#3b82f6",
+            extendedProps: ev
+          });
+        });
+
+        renderTodos(res.todos);
+      }
+    }
+
+    // --- 3. DROPDOWN & RANDOM GROUP CODE LOGIC ---
+    function togglePlusDropdown() {
+      const dropdown = document.getElementById("plus-dropdown");
+      if (dropdown.classList.contains("dropdown-hidden")) {
+        dropdown.classList.remove("dropdown-hidden");
+        dropdown.classList.add("dropdown-visible");
+      } else {
+        dropdown.classList.remove("dropdown-visible");
+        dropdown.classList.add("dropdown-hidden");
+      }
+    }
+
+    // สุ่มรหัส 6 หลัก (ตัวอักษรพิมพ์ใหญ่ + ตัวเลข)
+    function generateRandomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function regenerateCode() {
+      document.getElementById("generated-code").innerText = generateRandomCode();
+    }
+
+    function copyGeneratedCode() {
+      const code = document.getElementById("generated-code").innerText;
+      navigator.clipboard.writeText(code);
+      Swal.fire({ toast: true, position: "top-end", icon: "success", title: `คัดลอกรหัส ${code} แล้ว`, showConfirmButton: false, timer: 1500 });
+    }
+
+    function openEventModal(type, defaultDate = "") {
+      // ปิด Dropdown
+      document.getElementById("plus-dropdown").classList.add("dropdown-hidden");
+      document.getElementById("plus-dropdown").classList.remove("dropdown-visible");
+
+      document.getElementById("event-type").value = type;
+      document.getElementById("event-date").value = defaultDate || new Date().toISOString().split("T")[0];
+      document.getElementById("event-title").value = "";
+      document.getElementById("event-desc").value = "";
+
+      const codeBox = document.getElementById("group-code-box");
+      const modalTitle = document.getElementById("modal-title");
+
+      if (type === "Group") {
+        modalTitle.innerText = "สร้างกิจกรรมกลุ่ม (Group Event)";
+        codeBox.classList.remove("hidden");
+        regenerateCode(); // สุ่มรหัสทันทีที่เปิดหน้าต่าง
+      } else {
+        modalTitle.innerText = "สร้างกิจกรรมส่วนตัว (Personal Event)";
+        codeBox.classList.add("hidden");
+      }
+
+      const modal = document.getElementById("event-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeEventModal() {
+      const modal = document.getElementById("event-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function handleSaveEvent(e) {
+      e.preventDefault();
+      const type = document.getElementById("event-type").value;
+      const title = document.getElementById("event-title").value.trim();
+      const date = document.getElementById("event-date").value;
+      const time = document.getElementById("event-time").value;
+      const description = document.getElementById("event-desc").value.trim();
+      const groupCode = type === "Group" ? document.getElementById("generated-code").innerText : "-";
+
+      closeEventModal();
+
+      const res = await callAPI({
+        action: "addEvent",
+        email: currentUser.email,
+        type, title, date, time, description, groupCode
+      });
+
+      if (res.status === "success") {
+        if (type === "Group") {
+          Swal.fire({
+            icon: "success",
+            title: "สร้างกิจกรรมกลุ่มสำเร็จ!",
+            html: `รหัสเข้ากลุ่มของคุณคือ <b class="text-xl text-purple-600">${groupCode}</b><br><span class="text-xs text-slate-500">ส่งรหัสนี้ให้เพื่อนกรอกเพื่อดึงตารางเข้าปฏิทิน</span>`
+          });
+        } else {
+          Swal.fire({ toast: true, position: "top-end", icon: "success", title: "บันทึกกิจกรรมแล้ว", showConfirmButton: false, timer: 1500 });
+        }
+        loadUserData();
+      }
+    }
+
+    // เข้าร่วมกลุ่มด้วยรหัส
+    async function openJoinGroupModal() {
+      document.getElementById("plus-dropdown").classList.add("dropdown-hidden");
+      const { value: code } = await Swal.fire({
+        title: "เข้าร่วมกิจกรรมกลุ่ม",
+        input: "text",
+        inputLabel: "กรอกรหัสกลุ่ม 6 หลักที่ได้รับจากเพื่อน",
+        inputPlaceholder: "เช่น A8K9P2",
+        showCancelButton: true,
+        confirmButtonText: "เข้าร่วม",
+        cancelButtonText: "ยกเลิก",
+        confirmButtonColor: "#4f46e5"
+      });
+
+      if (code) {
+        const cleanCode = code.trim().toUpperCase();
+        const res = await callAPI({ action: "joinGroup", groupCode: cleanCode });
+        if (res.status === "success") {
+          if (!joinedGroups.includes(cleanCode)) {
+            joinedGroups.push(cleanCode);
+            localStorage.setItem("syncspace_groups", JSON.stringify(joinedGroups));
+          }
+          renderJoinedGroups();
+          loadUserData();
+          Swal.fire({ icon: "success", title: "สำเร็จ!", text: "ซิงก์กิจกรรมกลุ่มเข้าปฏิทินของคุณแล้ว" });
+        } else {
+          Swal.fire({ icon: "error", title: "ไม่พบรหัสกลุ่ม", text: res.message });
+        }
+      }
+    }
+
+    function renderJoinedGroups() {
+      const container = document.getElementById("joined-groups-list");
+      if (joinedGroups.length === 0) {
+        container.innerHTML = `<span class="text-xs text-slate-400">ยังไม่มีรหัสกลุ่ม</span>`;
+        return;
+      }
+      container.innerHTML = joinedGroups.map(code => `
+        <button onclick="navigator.clipboard.writeText('${code}'); Swal.fire({toast:true, position:'top-end', icon:'success', title:'คัดลอก ${code}', showConfirmButton:false, timer:1200})" 
+          class="px-2.5 py-1 bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-mono font-bold rounded-lg flex items-center gap-1 transition-colors">
+          <span>#${code}</span>
+        </button>
+      `).join("");
+    }
+
+    // --- 4. TO-DO LIST & NOTIFICATIONS ---
+    function renderTodos(todos) {
+      const list = document.getElementById("todo-list");
+      if (todos.length === 0) {
+        list.innerHTML = `<li class="text-xs text-slate-400 text-center py-4">ยังไม่มีรายการสิ่งที่ต้องทำ</li>`;
+        return;
+      }
+      list.innerHTML = todos.map(t => `
+        <li onclick="toggleTodo('${t.id}')" class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-100 transition-all">
+          <input type="checkbox" ${t.isDone ? "checked" : ""} class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500 pointer-events-none">
+          <span class="text-sm ${t.isDone ? "line-through text-slate-400" : "text-slate-700"}">${t.task}</span>
+        </li>
+      `).join("");
+    }
+
+    async function handleAddTodo(e) {
+      e.preventDefault();
+      const input = document.getElementById("todo-input");
+      const task = input.value.trim();
+      if (!task) return;
+      input.value = "";
+      await callAPI({ action: "addTodo", email: currentUser.email, task });
+      loadUserData();
+    }
+
+    async function toggleTodo(id) {
+      await callAPI({ action: "toggleTodo", id });
+      loadUserData();
+    }
+
+    function requestNotificationPermission() {
+      if (!("Notification" in window)) {
+        Swal.fire("เบราว์เซอร์ไม่รองรับการแจ้งเตือน");
+        return;
+      }
+      Notification.requestPermission().then(permission => {
+        if (permission === "granted") {
+          document.getElementById("notif-dot").classList.remove("hidden");
+          Swal.fire({ toast: true, position: "top-end", icon: "success", title: "เปิดการแจ้งเตือนกิจกรรมแล้ว", showConfirmButton: false, timer: 1500 });
+        }
+      });
+    }
+
+    function checkEventReminders() {
+      const now = new Date();
+      const currentDate = now.toISOString().split("T")[0];
+      const currentTime = now.toTimeString().slice(0, 5); // HH:MM
+
+      loadedEvents.forEach(ev => {
+        if (ev.date === currentDate && ev.time === currentTime) {
+          if (Notification.permission === "granted") {
+            new Notification(`ถึงเวลากิจกรรม: ${ev.title}`, {
+              body: ev.description || "ได้เวลานัดหมายของคุณแล้ว"
+            });
+          }
+          Swal.fire({
+            icon: "info",
+            title: `⏰ ถึงเวลากิจกรรม: ${ev.title}`,
+            text: ev.description || `เวลา ${ev.time} น.`
+          });
+        }
+      });
+    }
+  </script>
+</body>
+</html>
