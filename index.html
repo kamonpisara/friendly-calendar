@@ -34,11 +34,33 @@
     }
     .dropdown-hidden { opacity: 0; transform: scale(0.95) translateY(-10px); pointer-events: none; }
     .dropdown-visible { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
+
+    /* ปรับแต่งกรอบสี่เหลี่ยมแต่ละวันในปฏิทินให้แสดงข้อความ To-Do และกิจกรรมครบถ้วน */
     .fc-toolbar-title { font-size: 1.2rem !important; font-weight: 600 !important; color: #1e293b; }
     .fc-button-primary { background-color: #4f46e5 !important; border-color: #4f46e5 !important; border-radius: 0.5rem !important; }
-    .fc-daygrid-day { cursor: pointer; transition: background-color 0.15s; }
+    .fc-daygrid-day { cursor: pointer; transition: background-color 0.15s; min-height: 135px !important; }
     .fc-daygrid-day:hover { background-color: #f8fafc; }
-    .fc-event { border-radius: 6px !important; padding: 2px 6px !important; font-size: 0.8rem !important; border: none !important; cursor: pointer; }
+    .fc-daygrid-day-frame { min-height: 135px !important; padding: 4px !important; }
+    
+    /* ทำให้กล่องข้อความ To-Do และกิจกรรมอยู่ในกรอบสี่เหลี่ยมและขึ้นบรรทัดใหม่ได้ */
+    .fc-daygrid-event {
+      white-space: normal !important;
+      align-items: flex-start !important;
+      border-radius: 6px !important;
+      padding: 4px 7px !important;
+      margin-bottom: 4px !important;
+      font-size: 0.78rem !important;
+      line-height: 1.35 !important;
+      border: none !important;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      cursor: pointer;
+    }
+    .fc-event-main {
+      white-space: normal !important;
+      word-break: break-word !important;
+      color: #ffffff !important;
+      font-weight: 500;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
@@ -92,7 +114,7 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- 2. MAIN WORKSPACE & CALENDAR SECTION       -->
+  <!-- 2. MAIN WORKSPACE & FULL-SCREEN CALENDAR   -->
   <!-- ========================================== -->
   <div id="app-section" class="hidden min-h-screen flex flex-col">
     
@@ -127,13 +149,13 @@
               <p class="text-xs font-semibold text-slate-400">เลือกเมนูที่ต้องการ</p>
             </div>
             
-            <button onclick="openDayActionModal(new Date().toISOString().split('T')[0], 'Personal')" class="w-full px-4 py-3 text-left hover:bg-slate-50 flex items-start gap-3">
-              <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
-                <i data-lucide="user" class="w-4 h-4"></i>
+            <button onclick="openDayActionModal(new Date().toISOString().split('T')[0])" class="w-full px-4 py-3 text-left hover:bg-slate-50 flex items-start gap-3">
+              <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="check-square" class="w-4 h-4"></i>
               </div>
               <div>
-                <p class="text-sm font-semibold text-slate-800">1. สร้างกิจกรรมส่วนตัว / To-Do</p>
-                <p class="text-xs text-slate-500">ลงตารางส่วนตัวของคุณ</p>
+                <p class="text-sm font-semibold text-slate-800">1. เพิ่ม To-Do / กิจกรรม</p>
+                <p class="text-xs text-slate-500">เลือกวันที่ต้องการลงในปฏิทิน</p>
               </div>
             </button>
 
@@ -162,17 +184,15 @@
       </div>
     </header>
 
-    <!-- Workspace Switcher Bar (แถบสลับหน้าปฏิทินส่วนตัว <-> หน้ากลุ่ม) -->
+    <!-- Workspace Switcher Bar -->
     <div class="bg-white border-b border-slate-200 px-4 md:px-8 py-2.5">
       <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto pb-1">
         <span class="text-xs font-medium text-slate-400 shrink-0 mr-1">พื้นที่ปฏิทิน:</span>
-        <div id="workspace-tabs" class="flex items-center gap-2">
-          <!-- ปุ่มสลับหน้าจะถูกสร้างอัตโนมัติที่นี่ -->
-        </div>
+        <div id="workspace-tabs" class="flex items-center gap-2"></div>
       </div>
     </div>
 
-    <!-- Group Banner (แสดงเฉพาะตอนอยู่ในหน้าของกลุ่ม) -->
+    <!-- Group Banner -->
     <div id="group-banner" class="hidden bg-gradient-to-r from-purple-700 to-indigo-700 text-white px-4 md:px-8 py-4 shadow-inner">
       <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -198,15 +218,15 @@
       </div>
     </div>
 
-    <!-- Main Content: Full Width Calendar -->
+    <!-- Main Content: Full Width Calendar (ไม่มีแถบ To-Do ฝั่งขวาแล้ว) -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="flex flex-wrap items-center gap-4 text-xs font-medium">
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500"></span> กิจกรรม</span>
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500"></span> To-Do List (ยังไม่เสร็จ)</span>
             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> To-Do List (เสร็จแล้ว)</span>
-            <span class="text-slate-400 hidden sm:inline">| 💡 คลิกที่ช่องวันที่บนปฏิทินเพื่อเพิ่มกิจกรรมหรือ To-Do ของวันนั้นได้ทันที</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500"></span> กิจกรรม / นัดหมาย</span>
+            <span class="text-slate-500 hidden sm:inline">| 💡 คลิกที่ช่องวันที่เพื่อเพิ่มรายการลงวันนั้นๆ</span>
           </div>
           <button onclick="loadUserData()" class="text-xs text-indigo-600 hover:underline flex items-center gap-1">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> รีเฟรชข้อมูล
@@ -218,14 +238,14 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- 3. MODAL: DAY ACTION (เพิ่มกิจกรรม/To-Do ของวัน) -->
+  <!-- 3. MODAL: DAY ACTION (เลือกวันที่และลง To-Do) -->
   <!-- ========================================== -->
   <div id="day-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <div>
           <span id="modal-workspace-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">ปฏิทินส่วนตัว</span>
-          <h3 class="text-lg font-bold text-slate-800 mt-1">วันที่ <span id="modal-selected-date-text" class="text-indigo-600"></span></h3>
+          <h3 class="text-lg font-bold text-slate-800 mt-1">จัดการตารางวันที่ <span id="modal-selected-date-text" class="text-indigo-600"></span></h3>
         </div>
         <button onclick="closeDayModal()" class="text-slate-400 hover:text-slate-600 p-1">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -233,35 +253,39 @@
       </div>
 
       <!-- รายการที่มีอยู่แล้วในวันนี้ -->
-      <div id="day-existing-items" class="mb-4 max-h-36 overflow-y-auto space-y-1.5 bg-slate-50 p-3 rounded-2xl border border-slate-100">
-        <!-- แสดงรายการของวันนั้น -->
-      </div>
+      <div id="day-existing-items" class="mb-4 max-h-36 overflow-y-auto space-y-1.5 bg-slate-50 p-3 rounded-2xl border border-slate-100"></div>
 
-      <!-- สลับแท็บเพิ่ม กิจกรรม หรือ To-Do -->
+      <!-- สลับแท็บเพิ่ม To-Do หรือ กิจกรรม -->
       <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-4">
         <button type="button" id="btn-mode-todo" onclick="switchDayModalMode('todo')" class="py-2 text-xs font-semibold rounded-lg bg-white text-indigo-600 shadow-sm">
-          + เพิ่ม To-Do List วันนี้
+          + เพิ่ม To-Do List
         </button>
         <button type="button" id="btn-mode-event" onclick="switchDayModalMode('event')" class="py-2 text-xs font-semibold rounded-lg text-slate-600">
           + เพิ่มกิจกรรม / นัดหมาย
         </button>
       </div>
 
-      <input type="hidden" id="selected-date-val">
-
-      <!-- ฟอร์มเพิ่ม To-Do List ประจำวัน -->
+      <!-- ฟอร์มเพิ่ม To-Do List (มีช่องให้ผู้ใช้เปลี่ยนวันที่ได้ด้วย) -->
       <form id="day-todo-form" onsubmit="handleSaveDayTodo(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">สิ่งที่ต้องทำในวันนี้ (To-Do)</label>
+          <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ต้องการทำ</label>
+          <input type="date" id="todo-date-input" required onchange="syncModalDateDisplay(this.value)" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">สิ่งที่ต้องทำ (จะแสดงในกรอบสี่เหลี่ยมของวันนี้)</label>
           <input type="text" id="day-todo-input" required placeholder="เช่น ส่งการบ้าน, ซื้อของเข้าบ้าน, เตรียมสไลด์" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
         </div>
         <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-medium shadow-md">
-          บันทึกลงปฏิทินวันนี้
+          บันทึก To-Do ลงปฏิทิน
         </button>
       </form>
 
       <!-- ฟอร์มเพิ่มกิจกรรมประจำวัน -->
       <form id="day-event-form" onsubmit="handleSaveDayEvent(event)" class="space-y-3 hidden">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">วันที่จัดกิจกรรม</label>
+          <input type="date" id="event-date-input" required onchange="syncModalDateDisplay(this.value)" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อกิจกรรม</label>
           <input type="text" id="day-event-title" required placeholder="เช่น ประชุมทีม, นัดติวหนังสือ" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
@@ -289,9 +313,7 @@
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyDr6_14g2D2YXAv0ZmRlDWUoCEPrksF-fLcrnI0S6957LS9SJHA0ivr70-zpngX4vACw/exec";
 
     let currentUser = JSON.parse(localStorage.getItem("syncspace_user")) || null;
-    // เก็บข้อมูลกลุ่มในรูปแบบ [{ code: "A1B2C3", name: "ชื่อกลุ่ม" }]
     let joinedGroups = JSON.parse(localStorage.getItem("syncspace_group_list")) || [];
-    // สถานะหน้าปัจจุบัน: "PERSONAL" หรือ รหัสกลุ่ม เช่น "A1B2C3"
     let currentWorkspace = "PERSONAL"; 
 
     let calendarInstance = null;
@@ -398,7 +420,6 @@
       lucide.createIcons();
     }
 
-    // สลับระหว่างหน้าปฏิทินส่วนตัว <-> หน้ากลุ่มนั้นๆ
     function switchWorkspace(workspaceId) {
       currentWorkspace = workspaceId;
       const banner = document.getElementById("group-banner");
@@ -432,20 +453,19 @@
       calendarInstance = new FullCalendar.Calendar(calendarEl, {
         initialView: "dayGridMonth",
         locale: "th",
+        dayMaxEvents: false,
+        displayEventTime: false,
         headerToolbar: {
           left: "prev,next today",
           center: "title",
           right: "dayGridMonth,timeGridWeek,listWeek"
         },
-        // คลิกที่วันที่บนปฏิทิน -> เปิดหน้าต่างเพิ่ม To-Do / กิจกรรม ของวันนั้นทันที
         dateClick: function(info) {
           openDayActionModal(info.dateStr);
         },
-        // คลิกที่รายการบนปฏิทิน
         eventClick: function(info) {
           const props = info.event.extendedProps;
           if (props.itemKind === "TODO") {
-            // กดติ๊กถูก/ยกเลิก To-Do ได้ทันที
             Swal.fire({
               title: props.isDone ? "ยกเลิกสถานะเสร็จแล้ว?" : "ทำรายการนี้เสร็จแล้วใช่ไหม?",
               text: props.task,
@@ -462,7 +482,7 @@
             });
           } else {
             Swal.fire({
-              title: info.event.title,
+              title: props.title,
               html: `<p class="text-sm text-slate-600">วันที่: ${props.date} เวลา: ${props.time} น.</p>
                      <p class="text-sm text-slate-500 mt-1">${props.description || "ไม่มีรายละเอียดเพิ่มเติม"}</p>`,
               icon: "info",
@@ -482,7 +502,6 @@
         allEvents = res.events;
         allTodos = res.todos;
 
-        // อัปเดตรายชื่อกลุ่มอัตโนมัติกรณีมีกลุ่มที่เคยสร้างไว้
         res.events.forEach(ev => {
           if (ev.type === "Group" && ev.groupCode !== "-" && !joinedGroups.some(g => g.code === ev.groupCode)) {
             joinedGroups.push({ code: ev.groupCode, name: ev.title });
@@ -499,7 +518,6 @@
       if (!calendarInstance) return;
       calendarInstance.removeAllEvents();
 
-      // กรองข้อมูลให้แสดงเฉพาะหน้าปัจจุบัน (ส่วนตัว หรือ กลุ่มที่เลือก)
       const visibleEvents = allEvents.filter(ev => {
         if (currentWorkspace === "PERSONAL") return ev.type === "Personal";
         return ev.type === "Group" && ev.groupCode === currentWorkspace;
@@ -510,18 +528,7 @@
         return td.groupCode === currentWorkspace;
       });
 
-      // 1. วาดกิจกรรมลงบนปฏิทิน
-      visibleEvents.forEach(ev => {
-        calendarInstance.addEvent({
-          id: ev.id,
-          title: `📅 ${ev.time} ${ev.title}`,
-          start: `${ev.date}T${ev.time}`,
-          backgroundColor: currentWorkspace === "PERSONAL" ? "#3b82f6" : "#9333ea",
-          extendedProps: { ...ev, itemKind: "EVENT" }
-        });
-      });
-
-      // 2. วาด To-Do List ลงบนปฏิทินในวันนั้นๆ
+      // 1. วาด To-Do List ลงในกรอบสี่เหลี่ยมของวันนั้นๆ
       visibleTodos.forEach(td => {
         if (!td.date) return;
         calendarInstance.addEvent({
@@ -533,34 +540,38 @@
           extendedProps: { ...td, itemKind: "TODO" }
         });
       });
+
+      // 2. วาดกิจกรรมลงในกรอบสี่เหลี่ยมของวันนั้นๆ
+      visibleEvents.forEach(ev => {
+        if (!ev.date) return;
+        calendarInstance.addEvent({
+          id: ev.id,
+          title: `📅 ${ev.time} น. ${ev.title}`,
+          start: ev.date,
+          allDay: true,
+          backgroundColor: currentWorkspace === "PERSONAL" ? "#3b82f6" : "#9333ea",
+          extendedProps: { ...ev, itemKind: "EVENT" }
+        });
+      });
     }
 
-    // --- DAY MODAL (คลิกวันที่แล้วจัดการ To-Do / กิจกรรม) ---
-    function openDayActionModal(dateStr) {
-      document.getElementById("selected-date-val").value = dateStr;
-      document.getElementById("modal-selected-date-text").innerText = dateStr;
-      document.getElementById("day-todo-input").value = "";
-      document.getElementById("day-event-title").value = "";
-      document.getElementById("day-event-desc").value = "";
+    // --- DAY MODAL ---
+    function syncModalDateDisplay(newDate) {
+      document.getElementById("modal-selected-date-text").innerText = newDate;
+      document.getElementById("todo-date-input").value = newDate;
+      document.getElementById("event-date-input").value = newDate;
+      renderExistingItemsForDate(newDate);
+    }
 
-      const badge = document.getElementById("modal-workspace-badge");
-      if (currentWorkspace === "PERSONAL") {
-        badge.innerText = "ปฏิทินส่วนตัว";
-        badge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700";
-      } else {
-        badge.innerText = `กลุ่ม #${currentWorkspace}`;
-        badge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700";
-      }
-
-      // แสดงรายการที่มีอยู่แล้วในวันที่เลือก
+    function renderExistingItemsForDate(dateStr) {
       const dayEvents = allEvents.filter(e => e.date === dateStr && (currentWorkspace === "PERSONAL" ? e.type === "Personal" : e.groupCode === currentWorkspace));
       const dayTodos = allTodos.filter(t => t.date === dateStr && (currentWorkspace === "PERSONAL" ? t.groupCode === "-" : t.groupCode === currentWorkspace));
 
       const existingBox = document.getElementById("day-existing-items");
       if (dayEvents.length === 0 && dayTodos.length === 0) {
-        existingBox.innerHTML = `<p class="text-xs text-slate-400 text-center py-1">ยังไม่มีรายการในวันที่เลือก</p>`;
+        existingBox.innerHTML = `<p class="text-xs text-slate-400 text-center py-1">ยังไม่มีรายการในวันที่ ${dateStr}</p>`;
       } else {
-        let itemsHtml = `<p class="text-[11px] font-semibold text-slate-400 mb-1">รายการในวันนี้ (คลิก To-Do เพื่อติ๊กถูก):</p>`;
+        let itemsHtml = `<p class="text-[11px] font-semibold text-slate-400 mb-1">รายการในวันที่ ${dateStr} (คลิก To-Do เพื่อติ๊กถูก):</p>`;
         dayTodos.forEach(t => {
           itemsHtml += `
             <div onclick="quickToggleTodoInModal('${t.id}')" class="flex items-center gap-2 text-xs p-1.5 bg-white rounded-lg border border-slate-100 cursor-pointer hover:bg-amber-50">
@@ -577,8 +588,26 @@
         });
         existingBox.innerHTML = itemsHtml;
       }
+    }
 
+    function openDayActionModal(dateStr) {
+      document.getElementById("plus-dropdown").classList.add("dropdown-hidden");
+      document.getElementById("day-todo-input").value = "";
+      document.getElementById("day-event-title").value = "";
+      document.getElementById("day-event-desc").value = "";
+
+      const badge = document.getElementById("modal-workspace-badge");
+      if (currentWorkspace === "PERSONAL") {
+        badge.innerText = "ปฏิทินส่วนตัว";
+        badge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700";
+      } else {
+        badge.innerText = `กลุ่ม #${currentWorkspace}`;
+        badge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700";
+      }
+
+      syncModalDateDisplay(dateStr);
       switchDayModalMode("todo");
+
       const modal = document.getElementById("day-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -600,7 +629,7 @@
 
     async function handleSaveDayTodo(e) {
       e.preventDefault();
-      const date = document.getElementById("selected-date-val").value;
+      const date = document.getElementById("todo-date-input").value;
       const task = document.getElementById("day-todo-input").value.trim();
       const groupCode = currentWorkspace === "PERSONAL" ? "-" : currentWorkspace;
 
@@ -611,7 +640,7 @@
 
     async function handleSaveDayEvent(e) {
       e.preventDefault();
-      const date = document.getElementById("selected-date-val").value;
+      const date = document.getElementById("event-date-input").value;
       const title = document.getElementById("day-event-title").value.trim();
       const time = document.getElementById("day-event-time").value;
       const description = document.getElementById("day-event-desc").value.trim();
@@ -690,7 +719,7 @@
         joinedGroups.push({ code: randomCode, name: formValues.name });
         localStorage.setItem("syncspace_group_list", JSON.stringify(joinedGroups));
         await loadUserData();
-        switchWorkspace(randomCode); // สลับเข้าหน้ากลุ่มใหม่ทันที
+        switchWorkspace(randomCode);
       }
     }
 
@@ -716,7 +745,7 @@
             localStorage.setItem("syncspace_group_list", JSON.stringify(joinedGroups));
           }
           await loadUserData();
-          switchWorkspace(cleanCode); // เปลี่ยนหน้าเป็นของกลุ่มนั้นทันที!
+          switchWorkspace(cleanCode);
         } else {
           Swal.fire({ icon: "error", title: "ไม่พบรหัสกลุ่ม", text: res.message });
         }
