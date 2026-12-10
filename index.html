@@ -35,14 +35,12 @@
     .dropdown-hidden { opacity: 0; transform: scale(0.95) translateY(-10px); pointer-events: none; }
     .dropdown-visible { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
 
-    /* ปรับแต่งกรอบสี่เหลี่ยมแต่ละวันในปฏิทินให้แสดงข้อความ To-Do และกิจกรรมครบถ้วน */
     .fc-toolbar-title { font-size: 1.2rem !important; font-weight: 600 !important; color: #1e293b; }
     .fc-button-primary { background-color: #4f46e5 !important; border-color: #4f46e5 !important; border-radius: 0.5rem !important; }
     .fc-daygrid-day { cursor: pointer; transition: background-color 0.15s; min-height: 135px !important; }
     .fc-daygrid-day:hover { background-color: #f8fafc; }
     .fc-daygrid-day-frame { min-height: 135px !important; padding: 4px !important; }
     
-    /* ทำให้กล่องข้อความ To-Do และกิจกรรมอยู่ในกรอบสี่เหลี่ยมและขึ้นบรรทัดใหม่ได้ */
     .fc-daygrid-event {
       white-space: normal !important;
       align-items: flex-start !important;
@@ -204,21 +202,26 @@
               <span class="px-2 py-0.5 bg-purple-500/50 border border-purple-300/30 rounded text-[11px] font-semibold">พื้นที่กลุ่มร่วมกัน</span>
               <h2 id="active-group-title" class="font-bold text-lg">ชื่อกลุ่ม</h2>
             </div>
-            <p class="text-xs text-purple-200">ทุกคนที่กรอกรหัสนี้จะเห็นกิจกรรมและ To-Do ในหน้านี้ร่วมกัน</p>
+            <p class="text-xs text-purple-200">เฉพาะผู้ที่กรอกรหัสนี้เท่านั้นจึงจะเห็นกิจกรรมและ To-Do ในหน้านี้ร่วมกัน</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-2xl border border-white/20">
-          <span class="text-xs text-purple-200">รหัสเข้ากลุ่ม:</span>
-          <span id="active-group-code" class="font-mono font-bold text-lg tracking-widest">------</span>
-          <button onclick="copyActiveGroupCode()" class="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="คัดลอกรหัสส่งให้เพื่อน">
-            <i data-lucide="copy" class="w-4 h-4"></i>
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-2xl border border-white/20">
+            <span class="text-xs text-purple-200">รหัสเข้ากลุ่ม:</span>
+            <span id="active-group-code" class="font-mono font-bold text-lg tracking-widest">------</span>
+            <button onclick="copyActiveGroupCode()" class="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="คัดลอกรหัสส่งให้เพื่อน">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <button onclick="leaveActiveGroup()" class="px-3 py-2 bg-rose-500/80 hover:bg-rose-600 text-white rounded-2xl text-xs font-medium transition-colors" title="ออกจากกลุ่มนี้">
+            ออกจากกลุ่ม
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Main Content: Full Width Calendar (ไม่มีแถบ To-Do ฝั่งขวาแล้ว) -->
+    <!-- Main Content: Full Width Calendar -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -238,7 +241,7 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- 3. MODAL: DAY ACTION (เลือกวันที่และลง To-Do) -->
+  <!-- 3. MODAL: DAY ACTION                       -->
   <!-- ========================================== -->
   <div id="day-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
@@ -252,10 +255,8 @@
         </button>
       </div>
 
-      <!-- รายการที่มีอยู่แล้วในวันนี้ -->
       <div id="day-existing-items" class="mb-4 max-h-36 overflow-y-auto space-y-1.5 bg-slate-50 p-3 rounded-2xl border border-slate-100"></div>
 
-      <!-- สลับแท็บเพิ่ม To-Do หรือ กิจกรรม -->
       <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-4">
         <button type="button" id="btn-mode-todo" onclick="switchDayModalMode('todo')" class="py-2 text-xs font-semibold rounded-lg bg-white text-indigo-600 shadow-sm">
           + เพิ่ม To-Do List
@@ -265,7 +266,6 @@
         </button>
       </div>
 
-      <!-- ฟอร์มเพิ่ม To-Do List (มีช่องให้ผู้ใช้เปลี่ยนวันที่ได้ด้วย) -->
       <form id="day-todo-form" onsubmit="handleSaveDayTodo(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ต้องการทำ</label>
@@ -280,7 +280,6 @@
         </button>
       </form>
 
-      <!-- ฟอร์มเพิ่มกิจกรรมประจำวัน -->
       <form id="day-event-form" onsubmit="handleSaveDayEvent(event)" class="space-y-3 hidden">
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">วันที่จัดกิจกรรม</label>
@@ -310,15 +309,35 @@
   <!-- ========================================== -->
   <script>
     // 🔴 วาง Web App URL จาก Google Apps Script ที่ลงท้ายด้วย /exec ตรงนี้ 🔴
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyDr6_14g2D2YXAv0ZmRlDWUoCEPrksF-fLcrnI0S6957LS9SJHA0ivr70-zpngX4vACw/exec";
+    const SCRIPT_URL = "วาง_WEB_APP_URL_ของคุณที่นี่";
 
     let currentUser = JSON.parse(localStorage.getItem("syncspace_user")) || null;
-    let joinedGroups = JSON.parse(localStorage.getItem("syncspace_group_list")) || [];
+    let joinedGroups = [];
     let currentWorkspace = "PERSONAL"; 
 
     let calendarInstance = null;
     let allEvents = [];
     let allTodos = [];
+
+    // ฟังก์ชันจัดการ Storage แยกตามอีเมลของแต่ละบัญชี (ไม่ปนกันแม้ใช้เครื่องเดียวกัน)
+    function getUserGroupStorageKey() {
+      return currentUser ? `syncspace_groups_${currentUser.email}` : "syncspace_groups_guest";
+    }
+
+    function loadUserJoinedGroups() {
+      if (!currentUser) {
+        joinedGroups = [];
+        return;
+      }
+      // ล้างค่าเก่าที่เคยปนกัน (ถ้ามี)
+      localStorage.removeItem("syncspace_group_list");
+      joinedGroups = JSON.parse(localStorage.getItem(getUserGroupStorageKey())) || [];
+    }
+
+    function saveUserJoinedGroups() {
+      if (!currentUser) return;
+      localStorage.setItem(getUserGroupStorageKey(), JSON.stringify(joinedGroups));
+    }
 
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
@@ -384,12 +403,20 @@
     function handleLogout() {
       localStorage.removeItem("syncspace_user");
       currentUser = null;
+      joinedGroups = [];
+      allEvents = [];
+      allTodos = [];
+      currentWorkspace = "PERSONAL";
+      document.getElementById("group-banner").classList.add("hidden");
       document.getElementById("app-section").classList.add("hidden");
       document.getElementById("auth-section").classList.remove("hidden");
     }
 
     // --- WORKSPACE & DASHBOARD ---
     function showDashboard() {
+      currentWorkspace = "PERSONAL";
+      loadUserJoinedGroups(); // โหลดเฉพาะกลุ่มของบัญชีที่ล็อกอินอยู่
+      document.getElementById("group-banner").classList.add("hidden");
       document.getElementById("auth-section").classList.add("hidden");
       document.getElementById("app-section").classList.remove("hidden");
       document.getElementById("user-greeting").innerText = `สวัสดี, ${currentUser.username}`;
@@ -443,6 +470,24 @@
     function copyActiveGroupCode() {
       navigator.clipboard.writeText(currentWorkspace);
       Swal.fire({ toast: true, position: "top-end", icon: "success", title: `คัดลอกรหัสกลุ่ม ${currentWorkspace} แล้ว`, showConfirmButton: false, timer: 1500 });
+    }
+
+    function leaveActiveGroup() {
+      Swal.fire({
+        title: "ออกจากกลุ่มนี้?",
+        text: "คุณจะไม่เห็นปฏิทินของกลุ่มนี้อีก จนกว่าจะกรอกรหัสเข้าร่วมใหม่",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "ออกจากกลุ่ม",
+        cancelButtonText: "ยกเลิก",
+        confirmButtonColor: "#e11d48"
+      }).then((res) => {
+        if (res.isConfirmed) {
+          joinedGroups = joinedGroups.filter(g => g.code !== currentWorkspace);
+          saveUserJoinedGroups();
+          switchWorkspace("PERSONAL");
+        }
+      });
     }
 
     // --- CALENDAR LOGIC ---
@@ -502,12 +547,15 @@
         allEvents = res.events;
         allTodos = res.todos;
 
+        // เพิ่มเฉพาะกลุ่มที่บัญชีนี้เป็นคนสร้างเอง (ev.creator === currentUser.email)
         res.events.forEach(ev => {
-          if (ev.type === "Group" && ev.groupCode !== "-" && !joinedGroups.some(g => g.code === ev.groupCode)) {
-            joinedGroups.push({ code: ev.groupCode, name: ev.title });
+          if (ev.type === "Group" && ev.groupCode !== "-" && ev.creator === currentUser.email) {
+            if (!joinedGroups.some(g => g.code === ev.groupCode)) {
+              joinedGroups.push({ code: ev.groupCode, name: ev.title });
+            }
           }
         });
-        localStorage.setItem("syncspace_group_list", JSON.stringify(joinedGroups));
+        saveUserJoinedGroups();
 
         renderWorkspaceTabs();
         renderCalendarItems();
@@ -528,7 +576,6 @@
         return td.groupCode === currentWorkspace;
       });
 
-      // 1. วาด To-Do List ลงในกรอบสี่เหลี่ยมของวันนั้นๆ
       visibleTodos.forEach(td => {
         if (!td.date) return;
         calendarInstance.addEvent({
@@ -541,7 +588,6 @@
         });
       });
 
-      // 2. วาดกิจกรรมลงในกรอบสี่เหลี่ยมของวันนั้นๆ
       visibleEvents.forEach(ev => {
         if (!ev.date) return;
         calendarInstance.addEvent({
@@ -717,7 +763,7 @@
         });
 
         joinedGroups.push({ code: randomCode, name: formValues.name });
-        localStorage.setItem("syncspace_group_list", JSON.stringify(joinedGroups));
+        saveUserJoinedGroups();
         await loadUserData();
         switchWorkspace(randomCode);
       }
@@ -728,7 +774,7 @@
       const { value: code } = await Swal.fire({
         title: "เข้าร่วมกลุ่มกับเพื่อน",
         input: "text",
-        inputLabel: "กรอกรหัสกลุ่ม 6 หลัก",
+        inputLabel: "กรอกรหัสกลุ่ม 6 หลักที่ได้รับจากเพื่อน",
         inputPlaceholder: "เช่น A8K9P2",
         showCancelButton: true,
         confirmButtonText: "เข้าสู่หน้ากลุ่ม",
@@ -742,7 +788,7 @@
         if (res.status === "success") {
           if (!joinedGroups.some(g => g.code === cleanCode)) {
             joinedGroups.push({ code: cleanCode, name: res.groupName || cleanCode });
-            localStorage.setItem("syncspace_group_list", JSON.stringify(joinedGroups));
+            saveUserJoinedGroups();
           }
           await loadUserData();
           switchWorkspace(cleanCode);
