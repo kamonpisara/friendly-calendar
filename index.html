@@ -311,33 +311,18 @@
     // 🔴 วาง Web App URL จาก Google Apps Script ที่ลงท้ายด้วย /exec ตรงนี้ 🔴
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyDr6_14g2D2YXAv0ZmRlDWUoCEPrksF-fLcrnI0S6957LS9SJHA0ivr70-zpngX4vACw/exec";
 
+    // ล้างค่าแคชกลุ่มเก่าที่เคยค้างอยู่ในเบราว์เซอร์ทิ้งทั้งหมด
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith("syncspace_group")) localStorage.removeItem(key);
+    });
+
     let currentUser = JSON.parse(localStorage.getItem("syncspace_user")) || null;
-    let joinedGroups = [];
+    let joinedGroups = []; // ดึงจากฐานข้อมูล Google Sheets ของบัญชีนี้โดยตรงเท่านั้น
     let currentWorkspace = "PERSONAL"; 
 
     let calendarInstance = null;
     let allEvents = [];
     let allTodos = [];
-
-    // ฟังก์ชันจัดการ Storage แยกตามอีเมลของแต่ละบัญชี (ไม่ปนกันแม้ใช้เครื่องเดียวกัน)
-    function getUserGroupStorageKey() {
-      return currentUser ? `syncspace_groups_${currentUser.email}` : "syncspace_groups_guest";
-    }
-
-    function loadUserJoinedGroups() {
-      if (!currentUser) {
-        joinedGroups = [];
-        return;
-      }
-      // ล้างค่าเก่าที่เคยปนกัน (ถ้ามี)
-      localStorage.removeItem("syncspace_group_list");
-      joinedGroups = JSON.parse(localStorage.getItem(getUserGroupStorageKey())) || [];
-    }
-
-    function saveUserJoinedGroups() {
-      if (!currentUser) return;
-      localStorage.setItem(getUserGroupStorageKey(), JSON.stringify(joinedGroups));
-    }
 
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
@@ -374,11 +359,14 @@
     async function handleRegister(e) {
       e.preventDefault();
       const username = document.getElementById("reg-username").value.trim();
-      const email = document.getElementById("reg-email").value.trim();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const password = document.getElementById("reg-password").value;
       const res = await callAPI({ action: "register", username, email, password });
       if (res.status === "success") {
         currentUser = res.user;
+        joinedGroups = [];
+        allEvents = [];
+        allTodos = [];
         localStorage.setItem("syncspace_user", JSON.stringify(currentUser));
         showDashboard();
       } else {
@@ -388,11 +376,14 @@
 
     async function handleLogin(e) {
       e.preventDefault();
-      const email = document.getElementById("login-email").value.trim();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
       const password = document.getElementById("login-password").value;
       const res = await callAPI({ action: "login", email, password });
       if (res.status === "success") {
         currentUser = res.user;
+        joinedGroups = [];
+        allEvents = [];
+        allTodos = [];
         localStorage.setItem("syncspace_user", JSON.stringify(currentUser));
         showDashboard();
       } else {
@@ -415,7 +406,8 @@
     // --- WORKSPACE & DASHBOARD ---
     function showDashboard() {
       currentWorkspace = "PERSONAL";
-      loadUserJoinedGroups(); // โหลดเฉพาะกลุ่มของบัญชีที่ล็อกอินอยู่
+      joinedGroups = [];
+      renderWorkspaceTabs(); // เริ่มต้นแสดงเฉพาะ "ปฏิทินส่วนตัวของฉัน" ทันที
       document.getElementById("group-banner").classList.add("hidden");
       document.getElementById("auth-section").classList.add("hidden");
       document.getElementById("app-section").classList.remove("hidden");
@@ -481,10 +473,10 @@
         confirmButtonText: "ออกจากกลุ่ม",
         cancelButtonText: "ยกเลิก",
         confirmButtonColor: "#e11d48"
-      }).then((res) => {
+      }).then(async (res) => {
         if (res.isConfirmed) {
-          joinedGroups = joinedGroups.filter(g => g.code !== currentWorkspace);
-          saveUserJoinedGroups();
+          await callAPI({ action: "leaveGroup", email: currentUser.email, groupCode: currentWorkspace });
+          await loadUserData();
           switchWorkspace("PERSONAL");
         }
       });
@@ -540,22 +532,13 @@
     }
 
     async function loadUserData() {
-      const groupCodes = joinedGroups.map(g => g.code);
-      const res = await callAPI({ action: "getData", email: currentUser.email, joinedGroups: groupCodes });
+      const res = await callAPI({ action: "getData", email: currentUser.email });
 
       if (res.status === "success") {
-        allEvents = res.events;
-        allTodos = res.todos;
-
-        // เพิ่มเฉพาะกลุ่มที่บัญชีนี้เป็นคนสร้างเอง (ev.creator === currentUser.email)
-        res.events.forEach(ev => {
-          if (ev.type === "Group" && ev.groupCode !== "-" && ev.creator === currentUser.email) {
-            if (!joinedGroups.some(g => g.code === ev.groupCode)) {
-              joinedGroups.push({ code: ev.groupCode, name: ev.title });
-            }
-          }
-        });
-        saveUserJoinedGroups();
+        // อัปเดตเฉพาะกลุ่มที่บัญชีนี้เป็นสมาชิกในฐานข้อมูล Google Sheets เท่านั้น
+        joinedGroups = res.groups || [];
+        allEvents = res.events || [];
+        allTodos = res.todos || [];
 
         renderWorkspaceTabs();
         renderCalendarItems();
@@ -751,21 +734,19 @@
       });
 
       if (formValues) {
-        await callAPI({
-          action: "addEvent",
+        const res = await callAPI({
+          action: "createGroup",
           email: currentUser.email,
-          type: "Group",
+          username: currentUser.username,
           groupCode: randomCode,
-          title: formValues.name,
-          date: formValues.date,
-          time: "09:00",
-          description: `สร้างกลุ่มโดย ${currentUser.username}`
+          groupName: formValues.name,
+          date: formValues.date
         });
 
-        joinedGroups.push({ code: randomCode, name: formValues.name });
-        saveUserJoinedGroups();
-        await loadUserData();
-        switchWorkspace(randomCode);
+        if (res.status === "success") {
+          await loadUserData();
+          switchWorkspace(randomCode);
+        }
       }
     }
 
@@ -784,12 +765,8 @@
 
       if (code) {
         const cleanCode = code.trim().toUpperCase();
-        const res = await callAPI({ action: "joinGroup", groupCode: cleanCode });
+        const res = await callAPI({ action: "joinGroup", email: currentUser.email, groupCode: cleanCode });
         if (res.status === "success") {
-          if (!joinedGroups.some(g => g.code === cleanCode)) {
-            joinedGroups.push({ code: cleanCode, name: res.groupName || cleanCode });
-            saveUserJoinedGroups();
-          }
           await loadUserData();
           switchWorkspace(cleanCode);
         } else {
